@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.striderlabs/usaa",
+  "description": "USAA MCP server — manage banking, insurance, investments, credit cards, and loans. By Strider Labs.",
+  "repository": {
+    "url": "https://github.com/striderlabs/mcp-usaa",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@striderlabs/mcp-usaa",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "@striderlabs/mcp-usaa",
+  "version": "1.0.0",
+  "description": "MCP server for USAA — let AI agents manage banking, insurance, investments, and more",
+  "main": "dist/index.js",
+  "bin": {
+    "striderlabs-mcp-usaa": "dist/index.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.js --banner:js='#!/usr/bin/env node'",
+    "start": "node dist/index.js",
+    "dev": "npm run build && npm start"
+  },
+  "keywords": [
+    "mcp",
+    "usaa",
+    "banking",
+    "insurance",
+    "finance",
+    "ai-agent",
+    "strider",
+    "model-context-protocol",
+    "investments",
+    "claims"
+  ],
+  "author": "Strider Labs <hello@striderlabs.ai>",
+  "license": "MIT",
+  "homepage": "https://striderlabs.ai",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "patchright": "^1.58.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.3"
+  },
+  "mcpName": "io.striderlabs/usaa"
+}
