@@ -1,7 +1,7 @@
 {
   "name": "@striderlabs/mcp-usaa",
   "version": "1.0.0",
-  "description": "MCP server for USAA — let AI agents manage banking, insurance, investments, and more",
+  "description": "MCP server for USAA \u2014 let AI agents manage banking, insurance, investments, and more",
   "main": "dist/index.js",
   "bin": {
     "striderlabs-mcp-usaa": "dist/index.js"
@@ -36,5 +36,5 @@
     "esbuild": "^0.20.0",
     "typescript": "^5.3.3"
   },
-  "mcpName": "io.striderlabs/usaa"
+  "mcpName": "io.github.markswendsen-code/usaa"
 }
