@@ -319,24 +319,34 @@ export async function transferFunds(
   const p = await getPage();
   await p.goto("https://www.usaa.com/inet/ent_transfers/Transfers", { waitUntil: "domcontentloaded", timeout: 20000 });
 
-  // Fill transfer form
-  await p.selectOption('[name="fromAccount"], [data-testid="from-account"]', fromAccountId).catch(() => {});
-  await p.selectOption('[name="toAccount"], [data-testid="to-account"]', toAccountId).catch(() => {});
-  await p.fill('[name="amount"], [data-testid="transfer-amount"]', amount.toFixed(2)).catch(() => {});
+  // Fill transfer form — let real failures surface (no silent swallow on critical steps).
+  await p.selectOption('[name="fromAccount"], [data-testid="from-account"]', fromAccountId);
+  await p.selectOption('[name="toAccount"], [data-testid="to-account"]', toAccountId);
+  await p.fill('[name="amount"], [data-testid="transfer-amount"]', amount.toFixed(2));
   if (memo) await p.fill('[name="memo"], [data-testid="memo"]', memo).catch(() => {});
 
-  await p.click('[type="submit"], [data-testid="submit-transfer"]').catch(() => {});
+  await p.click('[type="submit"], [data-testid="submit-transfer"]');
   await p.waitForTimeout(2000);
 
+  // Read the REAL confirmation from the page. If none is found, we must NOT fabricate one.
   const confirmation = await p
     .locator('[class*="confirmation"], [data-testid="confirmation-number"]')
     .first()
     .textContent({ timeout: 5000 })
-    .catch(() => `XFER${Date.now()}`);
+    .catch(() => null);
 
   await persistCookies();
+
+  const confirmationNumber = confirmation?.trim();
+  if (!confirmationNumber) {
+    throw new Error(
+      "Could not confirm the transfer — no confirmation number was found on the page. " +
+        "The transfer may NOT have completed. Please verify in your USAA account before retrying."
+    );
+  }
+
   return {
-    confirmationNumber: confirmation?.trim() ?? `XFER${Date.now()}`,
+    confirmationNumber,
     fromAccount: fromAccountId,
     toAccount: toAccountId,
     amount,
@@ -355,23 +365,34 @@ export async function payBill(
   const p = await getPage();
   await p.goto("https://www.usaa.com/inet/ent_billpay/BillPay", { waitUntil: "domcontentloaded", timeout: 20000 });
 
-  await p.selectOption('[name="payee"], [data-testid="payee-select"]', payeeId).catch(() => {});
-  await p.fill('[name="amount"], [data-testid="payment-amount"]', amount.toFixed(2)).catch(() => {});
-  await p.selectOption('[name="fromAccount"], [data-testid="from-account"]', fromAccountId).catch(() => {});
+  // Fill bill-pay form — let real failures surface (no silent swallow on critical steps).
+  await p.selectOption('[name="payee"], [data-testid="payee-select"]', payeeId);
+  await p.fill('[name="amount"], [data-testid="payment-amount"]', amount.toFixed(2));
+  await p.selectOption('[name="fromAccount"], [data-testid="from-account"]', fromAccountId);
   if (scheduledDate) await p.fill('[name="date"], [data-testid="payment-date"]', scheduledDate).catch(() => {});
 
-  await p.click('[type="submit"], [data-testid="submit-payment"]').catch(() => {});
+  await p.click('[type="submit"], [data-testid="submit-payment"]');
   await p.waitForTimeout(2000);
 
+  // Read the REAL confirmation from the page. If none is found, we must NOT fabricate one.
   const confirmation = await p
     .locator('[class*="confirmation"]')
     .first()
     .textContent({ timeout: 5000 })
-    .catch(() => `BILL${Date.now()}`);
+    .catch(() => null);
 
   await persistCookies();
+
+  const confirmationNumber = confirmation?.trim();
+  if (!confirmationNumber) {
+    throw new Error(
+      "Could not confirm the bill payment — no confirmation number was found on the page. " +
+        "The payment may NOT have completed. Please verify in your USAA account before retrying."
+    );
+  }
+
   return {
-    confirmationNumber: confirmation?.trim() ?? `BILL${Date.now()}`,
+    confirmationNumber,
     payee: payeeId,
     amount,
     scheduledDate: scheduledDate ?? new Date().toISOString().split("T")[0],
@@ -388,30 +409,40 @@ export async function mobileDeposit(
   const p = await getPage();
   await p.goto("https://www.usaa.com/inet/ent_deposits/Deposits", { waitUntil: "domcontentloaded", timeout: 20000 });
 
-  await p.selectOption('[name="account"], [data-testid="deposit-account"]', accountId).catch(() => {});
-  await p.fill('[name="amount"], [data-testid="check-amount"]', amount.toFixed(2)).catch(() => {});
+  // Fill deposit form — let real failures surface (no silent swallow on critical steps).
+  await p.selectOption('[name="account"], [data-testid="deposit-account"]', accountId);
+  await p.fill('[name="amount"], [data-testid="check-amount"]', amount.toFixed(2));
 
   const frontInput = p.locator('[name="frontImage"], input[type="file"]').first();
-  await frontInput.setInputFiles(checkImageFrontPath).catch(() => {});
+  await frontInput.setInputFiles(checkImageFrontPath);
   const backInput = p.locator('[name="backImage"], input[type="file"]').nth(1);
-  await backInput.setInputFiles(checkImageBackPath).catch(() => {});
+  await backInput.setInputFiles(checkImageBackPath);
 
-  await p.click('[type="submit"], [data-testid="submit-deposit"]').catch(() => {});
+  await p.click('[type="submit"], [data-testid="submit-deposit"]');
   await p.waitForTimeout(3000);
 
+  // Read the REAL confirmation from the page. If none is found, we must NOT fabricate one.
   const confirmation = await p
     .locator('[class*="confirmation"]')
     .first()
     .textContent({ timeout: 5000 })
-    .catch(() => `DEP${Date.now()}`);
+    .catch(() => null);
 
   await persistCookies();
+
+  const confirmationNumber = confirmation?.trim();
+  if (!confirmationNumber) {
+    throw new Error(
+      "Could not confirm the mobile deposit — no confirmation number was found on the page. " +
+        "The deposit may NOT have completed. Please verify in your USAA account before retrying."
+    );
+  }
 
   const available = new Date();
   available.setDate(available.getDate() + 1);
 
   return {
-    confirmationNumber: confirmation?.trim() ?? `DEP${Date.now()}`,
+    confirmationNumber,
     accountId,
     amount,
     status: "Processing",
@@ -459,24 +490,35 @@ export async function fileClaim(
   const p = await getPage();
   await p.goto("https://www.usaa.com/inet/ent_claims/FileClaim", { waitUntil: "domcontentloaded", timeout: 20000 });
 
-  await p.selectOption('[name="policyNumber"], [data-testid="policy-select"]', policyNumber).catch(() => {});
-  await p.selectOption('[name="claimType"], [data-testid="claim-type"]', claimType).catch(() => {});
-  await p.fill('[name="description"], [data-testid="claim-description"]', description).catch(() => {});
-  await p.fill('[name="incidentDate"], [data-testid="incident-date"]', incidentDate).catch(() => {});
+  // Fill claim form — let real failures surface (no silent swallow on critical steps).
+  await p.selectOption('[name="policyNumber"], [data-testid="policy-select"]', policyNumber);
+  await p.selectOption('[name="claimType"], [data-testid="claim-type"]', claimType);
+  await p.fill('[name="description"], [data-testid="claim-description"]', description);
+  await p.fill('[name="incidentDate"], [data-testid="incident-date"]', incidentDate);
   if (contactPhone) await p.fill('[name="phone"], [data-testid="contact-phone"]', contactPhone).catch(() => {});
 
-  await p.click('[type="submit"], [data-testid="submit-claim"]').catch(() => {});
+  await p.click('[type="submit"], [data-testid="submit-claim"]');
   await p.waitForTimeout(3000);
 
+  // Read the REAL claim number from the page. If none is found, we must NOT fabricate one.
   const claimNumber = await p
     .locator('[class*="claim-number"], [data-testid="claim-number"]')
     .first()
     .textContent({ timeout: 5000 })
-    .catch(() => `CLM${Date.now()}`);
+    .catch(() => null);
 
   await persistCookies();
+
+  const resolvedClaimNumber = claimNumber?.trim();
+  if (!resolvedClaimNumber) {
+    throw new Error(
+      "Could not confirm the claim — no claim number was found on the page. " +
+        "The claim may NOT have been filed. Please verify in your USAA account before retrying."
+    );
+  }
+
   return {
-    claimNumber: claimNumber?.trim() ?? `CLM${Date.now()}`,
+    claimNumber: resolvedClaimNumber,
     policyNumber,
     claimType,
     filedDate: new Date().toISOString().split("T")[0],
